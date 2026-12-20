@@ -90,6 +90,12 @@ def build():
       <a class="button primary" href="{safe_url}" rel="noreferrer noopener">Open website</a></section>
       <footer>Make sure you recognise the destination before opening it.</footer>
     """), encoding="utf-8")
+    if mode in ("CACI", "D00mLink", "LinkedIn"):
+        index = out / "index.html"
+        content = index.read_text(encoding="utf-8")
+        redirect = f'<meta http-equiv="refresh" content="0; url={safe_url}">'
+        index.write_text(content.replace("</head>", redirect + "</head>", 1), encoding="utf-8")
+
     rows = "".join(f'<li><span>{html.escape(label)}</span><span class="state {"active" if key == mode else ""}">'
                    f'{"Selected" if key == mode else ("Ready" if key == "LinkedIn" or (key != "Custom" and urls[key]) else "Set when needed")}</span></li>'
                    for key, label in LABELS.items())
