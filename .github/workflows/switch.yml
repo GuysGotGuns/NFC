@@ -1,0 +1,53 @@
+name: Switch NFC destination
+on:
+  workflow_dispatch:
+    inputs:
+      destination:
+        description: Destination to publish
+        required: true
+        type: choice
+        default: LinkedIn
+        options:
+          - CACI
+          - D00mLink
+          - LinkedIn
+          - Custom
+      custom_url:
+        description: Public HTTPS URL (only for Custom; visible in run metadata)
+        required: false
+        type: string
+permissions: {}
+concurrency:
+  group: nfc-pages-deploy
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build public site
+        env:
+          DESTINATION: ${{ inputs.destination }}
+          CUSTOM_URL: ${{ inputs.custom_url }}
+          CACI_URL: ${{ vars.CACI_URL }}
+          D00MLINK_URL: ${{ vars.D00MLINK_URL }}
+        run: python3 build.py
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish website
+        id: deployment
+        uses: actions/deploy-pages@v4
